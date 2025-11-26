@@ -1,0 +1,99 @@
+version: "3.8"
+
+services:
+  # MySQL Database 1
+  mysql1:
+    image: mysql:8.0
+    container_name: kvstore_mysql1
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: kvstore_db
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql1_data:/var/lib/mysql
+    command: --server-id=1 --log-bin=mysql-bin --binlog-format=ROW
+    networks:
+      kvstore_network:
+        ipv4_address: 172.20.0.11
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+
+  # KV Server 1
+  server1:
+    build: .
+    container_name: kvstore_server1
+    environment:
+      - HTTP_PORT=8081
+      - THREADS=4
+      - DB_POOL=5
+      - DB_HOST=mysql1
+      - DB_USER=root
+      - DB_PASS=root
+      - DB_NAME=kvstore_db
+      - SERVER_ID=1
+    ports:
+      - "8081:8081"
+    depends_on:
+      - mysql1
+    networks:
+      kvstore_network:
+        ipv4_address: 172.20.0.21
+    restart: unless-stopped
+
+  # KV Server 2
+  server2:
+    build: .
+    container_name: kvstore_server2
+    environment:
+      - HTTP_PORT=8082
+      - THREADS=4
+      - DB_POOL=5
+      - DB_HOST=mysql1
+      - DB_USER=root
+      - DB_PASS=root
+      - DB_NAME=kvstore_db
+      - SERVER_ID=2
+    ports:
+      - "8082:8082"
+    depends_on:
+      - mysql1
+    networks:
+      kvstore_network:
+        ipv4_address: 172.20.0.22
+    restart: unless-stopped
+
+  # KV Server 3
+  server3:
+    build: .
+    container_name: kvstore_server3
+    environment:
+      - HTTP_PORT=8083
+      - THREADS=4
+      - DB_POOL=5
+      - DB_HOST=mysql1
+      - DB_USER=root
+      - DB_PASS=root
+      - DB_NAME=kvstore_db
+      - SERVER_ID=3
+    ports:
+      - "8083:8083"
+    depends_on:
+      - mysql1
+    networks:
+      kvstore_network:
+        ipv4_address: 172.20.0.23
+    restart: unless-stopped
+
+networks:
+  kvstore_network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+
+volumes:
+  mysql1_data:

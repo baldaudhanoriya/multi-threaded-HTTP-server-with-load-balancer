@@ -1,0 +1,41 @@
+# Configuration
+# Server: 4 threads, 5 DB connections
+# Load Balancer: 5 threads, forwards to 3 backend servers
+
+# Compile and Run
+make load_balancer
+./load_balancer
+
+# Key-Value Operations (via Load Balancer)
+curl -X POST "http://localhost:8080/kv/create?key=name&value=baldau" -d ""
+curl -X POST "http://localhost:8080/kv/create?key=name&value=varun" -d ""
+curl "http://localhost:8080/kv/read?key=name"
+curl -X DELETE "http://localhost:8080/kv/delete?key=name"
+
+# Compute Operations (via Load Balancer)
+curl "http://localhost:8080/compute/prime?count=20"
+curl "http://localhost:8080/compute/hash?text=baldau_dhanoriya"
+
+# status of server (via Load Balancer)
+curl "http://localhost:8080/status"
+
+# Direct Server Access (bypass LB)
+curl -X POST "http://localhost:8081/kv/create?key=name&value=baldau" -d ""
+curl -X POST "http://localhost:8081/kv/create?key=name&value=varun" -d ""
+curl "http://localhost:8081/kv/read?key=name"
+curl -X DELETE "http://localhost:8081/kv/delete?key=name"
+
+# Test Load Balancing (run multiple requests)
+for i in {1..10}; do curl "http://localhost:8080/status" & done
+
+# status of server
+curl "http://localhost:8081/status"
+
+
+docker compose logs server1 --tail 20
+docker exec kvstore_mysql1 mysql -uroot -proot kvstore_db -e "SELECT * FROM hash_store;" 2>/dev/null
+
+
+1>/dev/null - Hide stdout (standard output)
+&>/dev/null - Hide both stdout and stderr
+2>&1 - Redirect stderr to stdout

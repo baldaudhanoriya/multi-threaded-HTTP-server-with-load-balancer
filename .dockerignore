@@ -1,0 +1,9 @@
+# Docker-related files
+.dockerignore
+*.log
+logs/
+build/
+.git/
+.gitignore
+*.md
+report.pdf
